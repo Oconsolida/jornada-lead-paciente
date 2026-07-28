@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jornada do Lead / Paciente — Funil com Rotas de Retomada</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --paper:#F3F6F5;
+    --card:#FFFFFF;
+    --ink:#152329;
+    --sub:#5A6B73;
+    --line:#D8E0E2;
+    --flow:#175E6E;      /* fluxo ativo */
+    --flow-soft:#E2EEF0;
+    --won:#1E7F4F;       /* fechou */
+    --won-soft:#E4F2E9;
+    --retry:#B25A0B;     /* retomada */
+    --retry-soft:#FAF0DF;
+    --gray:#8A97A0;      /* arquivado */
+    --gray-soft:#EEF1F2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 24px 56px}
+
+  .eyebrow{
+    font-family:'Archivo',sans-serif;font-weight:700;font-size:11px;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--flow);
+  }
+  h1{
+    font-family:'Archivo',sans-serif;font-weight:900;
+    font-size:clamp(26px,4vw,40px);line-height:1.05;
+    letter-spacing:-.01em;margin:10px 0 8px;
+  }
+  .lede{color:var(--sub);font-size:15px;max-width:640px;line-height:1.55}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink);
+  }
+  .dot{width:10px;height:10px;border-radius:3px;flex:none}
+  .dot.flow{background:var(--flow)}
+  .dot.won{background:var(--won)}
+  .dot.retry{background:var(--retry)}
+  .dot.gray{background:var(--gray)}
+  .chip .dash{width:22px;height:0;border-top:2.5px dashed var(--retry);flex:none}
+
+  .board{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    margin-top:14px;padding:8px 6px 2px;
+    box-shadow:0 1px 2px rgba(21,35,41,.04), 0 12px 32px -18px rgba(21,35,41,.18);
+  }
+  svg{width:100%;height:auto;display:block}
+
+  /* Tipografia dentro do SVG */
+  .stg-num{font-family:'Archivo',sans-serif;font-weight:900;font-size:26px;fill:var(--flow);opacity:.28}
+  .stg-title{font-family:'Archivo',sans-serif;font-weight:800;font-size:17px;fill:var(--ink);letter-spacing:.01em}
+  .stg-sub{font-family:'Inter',sans-serif;font-weight:500;font-size:12px;fill:var(--sub)}
+  .col-title{font-family:'Archivo',sans-serif;font-weight:800;font-size:14px;fill:var(--retry);letter-spacing:.14em}
+  .col-sub{font-family:'Inter',sans-serif;font-weight:500;font-size:11.5px;fill:var(--sub)}
+  .card-title{font-family:'Archivo',sans-serif;font-weight:800;font-size:14.5px;fill:#7A3E06}
+  .card-line{font-family:'Inter',sans-serif;font-weight:600;font-size:12px;fill:var(--ink)}
+  .card-meta{font-family:'Inter',sans-serif;font-weight:500;font-size:11.5px;fill:var(--sub)}
+  .edge-label{font-family:'Inter',sans-serif;font-weight:700;font-size:11px;fill:var(--retry)}
+  .edge-label.won{fill:var(--won)}
+  .edge-label.gray{fill:var(--gray)}
+  .won-title{font-family:'Archivo',sans-serif;font-weight:800;font-size:16px;fill:#145A38}
+  .won-sub{font-family:'Inter',sans-serif;font-weight:500;font-size:12px;fill:#3D6B52}
+  .loop-label{font-family:'Archivo',sans-serif;font-weight:700;font-size:11px;fill:var(--won);letter-spacing:.16em}
+
+  .rules{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:12px;margin-top:18px;
+  }
+  .rule{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;
+  }
+  .rule b{
+    display:block;font-family:'Archivo',sans-serif;font-weight:800;
+    font-size:13px;margin-bottom:6px;letter-spacing:.02em;
+  }
+  .rule p{font-size:13px;color:var(--sub);line-height:1.5}
+  .rule .n{color:var(--retry)}
+
+  footer{margin-top:26px;font-size:11.5px;color:var(--sub)}
+
+  @media print{
+    body{background:#fff}
+    .board{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Funil comercial · Mapa operacional</div>
+  <h1>Jornada do Lead / Paciente</h1>
+  <p class="lede">Do primeiro contato ao fechamento — e o que acontece com quem <strong>não fechou</strong>: cada saída do funil entra na esteira de retomada com motivo, cadência e data de reentrada. Ninguém fica sem próximo passo.</p>
+
+  <div class="legend">
+    <span class="chip"><span class="dot flow"></span>Fluxo ativo do funil</span>
+    <span class="chip"><span class="dot won"></span>Fechou</span>
+    <span class="chip"><span class="dot retry"></span>Não fechou → retomada</span>
+    <span class="chip"><span class="dash"></span>Reentrada no funil</span>
+    <span class="chip"><span class="dot gray"></span>Sem perfil → arquivado</span>
+  </div>
+
+  <div class="board">
+  <svg viewBox="0 0 1060 1500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama da jornada do lead ou paciente no funil de vendas, com caminho de fechamento e esteira de retomada para quem não fechou">
+    <defs>
+      <marker id="mFlow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+        <path d="M0,0 L8,4.5 L0,9 Z" fill="#175E6E"/>
+      </marker>
+      <marker id="mWon" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+        <path d="M0,0 L8,4.5 L0,9 Z" fill="#1E7F4F"/>
+      </marker>
+      <marker id="mRetry" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+        <path d="M0,0 L8,4.5 L0,9 Z" fill="#B25A0B"/>
+      </marker>
+      <marker id="mGray" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto-start-reverse">
+        <path d="M0,0 L8,4.5 L0,9 Z" fill="#8A97A0"/>
+      </marker>
+    </defs>
+
+    <!-- ===================== COLUNA DIREITA: ESTEIRA DE RETOMADA ===================== -->
+    <text x="620" y="46" class="col-title">ESTEIRA DE RETOMADA</text>
+    <text x="620" y="66" class="col-sub">Quem sai do funil entra aqui — com motivo, cadência e data marcada.</text>
+
+    <!-- Card A: Não respondeu -->
+    <rect x="620" y="180" width="390" height="124" rx="12" fill="#FAF0DF" stroke="#E7C79A"/>
+    <text x="642" y="212" class="card-title">NÃO RESPONDEU</text>
+    <text x="642" y="238" class="card-line">Cadência curta: D0 · D+1 · D+2 · D+3</text>
+    <text x="642" y="258" class="card-meta">3 mensagens + 1 ligação, cada uma com valor novo</text>
+    <text x="642" y="278" class="card-meta">Parou de responder? Vai para nutrição de longo prazo ↓</text>
+
+    <!-- Card B: No-show -->
+    <rect x="620" y="572" width="390" height="120" rx="12" fill="#FAF0DF" stroke="#E7C79A"/>
+    <text x="642" y="604" class="card-title">FALTOU (NO-SHOW)</text>
+    <text x="642" y="630" class="card-line">Recontato em até 2h no mesmo dia</text>
+    <text x="642" y="650" class="card-meta">Reagendar já com nova data + confirmação na véspera (D-1)</text>
+    <text x="642" y="670" class="card-meta">2 faltas seguidas? Espaçar e mover para nutrição ↓</text>
+
+    <!-- Card C: Não fechou -->
+    <rect x="620" y="852" width="390" height="216" rx="12" fill="#FAF0DF" stroke="#E7C79A"/>
+    <text x="642" y="884" class="card-title">NÃO FECHOU — CLASSIFIQUE O MOTIVO</text>
+    <text x="642" y="914" class="card-line">“Vou pensar”</text>
+    <text x="642" y="933" class="card-meta">Follow-up com prazo: D+2 · D+7 · D+15 · D+30</text>
+    <text x="642" y="962" class="card-line">“Está caro” / sem verba agora</text>
+    <text x="642" y="981" class="card-meta">Nova condição ou entrada facilitada · retomar em 30 dias</text>
+    <text x="642" y="1010" class="card-line">Escolheu o concorrente</text>
+    <text x="642" y="1029" class="card-meta">Hibernação · retomar em 60–90 dias (“como está sendo?”)</text>
+    <text x="642" y="1054" class="card-meta">Cada perda recebe motivo + data de retomada no CRM.</text>
+
+    <!-- Saída cinza: sem perfil -->
+    <path d="M815,1068 V1096" stroke="#8A97A0" stroke-width="2" fill="none" marker-end="url(#mGray)"/>
+    <rect x="690" y="1102" width="250" height="42" rx="21" fill="#EEF1F2" stroke="#D8E0E2"/>
+    <text x="815" y="1128" text-anchor="middle" class="edge-label gray">SEM PERFIL → ARQUIVAR</text>
+
+    <!-- Card D: Nutrição de longo prazo -->
+    <rect x="620" y="1188" width="390" height="150" rx="12" fill="#FFF7EA" stroke="#E7C79A" stroke-dasharray="5 4"/>
+    <text x="642" y="1220" class="card-title">NUTRIÇÃO DE LONGO PRAZO</text>
+    <text x="642" y="1246" class="card-line">Sem resposta após a cadência? Entra aqui.</text>
+    <text x="642" y="1266" class="card-meta">Conteúdo de valor a cada 3–6 meses + campanhas de reativação</text>
+    <text x="642" y="1286" class="card-meta">em datas e eventos (novidade, condição especial, sazonalidade)</text>
+    <text x="642" y="1316" class="edge-label">REENGAJOU → VOLTA AO PRIMEIRO CONTATO ↰</text>
+
+    <!-- Linhas cinzas: cadência esgotada desce para nutrição -->
+    <path d="M1012,296 C1040,330 1040,1140 1014,1214" stroke="#C9B490" stroke-width="1.6" fill="none" stroke-dasharray="3 4" marker-end="url(#mGray)"/>
+    <path d="M1012,1058 C1034,1090 1034,1150 1014,1196" stroke="#C9B490" stroke-width="1.6" fill="none" stroke-dasharray="3 4" marker-end="url(#mGray)"/>
+
+    <!-- ===================== FUNIL PRINCIPAL (afunila conforme desce) ===================== -->
+
+    <!-- Etapa 1: Captação  (w380, x110) -->
+    <rect x="110" y="60" width="380" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="134" y="115" class="stg-num">1</text>
+    <text x="174" y="98" class="stg-title">Captação</text>
+    <text x="174" y="122" class="stg-sub">anúncio · indicação · orgânico · WhatsApp</text>
+
+    <path d="M300,148 V186" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 2: Primeiro contato (w365, x117.5) -->
+    <rect x="117.5" y="192" width="365" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="141" y="247" class="stg-num">2</text>
+    <text x="181" y="230" class="stg-title">Primeiro contato</text>
+    <text x="181" y="254" class="stg-sub">responder em até 5 minutos</text>
+
+    <path d="M300,280 V318" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 3: Qualificação (w350, x125) -->
+    <rect x="125" y="324" width="350" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="149" y="379" class="stg-num">3</text>
+    <text x="189" y="362" class="stg-title">Qualificação</text>
+    <text x="189" y="386" class="stg-sub">dor · perfil · urgência · capacidade</text>
+
+    <path d="M300,412 V450" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 4: Agendamento (w335, x132.5) -->
+    <rect x="132.5" y="456" width="335" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="156" y="511" class="stg-num">4</text>
+    <text x="196" y="494" class="stg-title">Agendamento</text>
+    <text x="196" y="518" class="stg-sub">consulta (paciente) · reunião (lead)</text>
+
+    <path d="M300,544 V582" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 5: Comparecimento (w320, x140) -->
+    <rect x="140" y="588" width="320" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="164" y="643" class="stg-num">5</text>
+    <text x="204" y="626" class="stg-title">Comparecimento</text>
+    <text x="204" y="650" class="stg-sub">compareceu na data marcada?</text>
+
+    <path d="M300,676 V714" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 6: Proposta (w305, x147.5) -->
+    <rect x="147.5" y="720" width="305" height="88" rx="11" fill="#E2EEF0" stroke="#BFD6DB"/>
+    <text x="171" y="775" class="stg-num">6</text>
+    <text x="211" y="758" class="stg-title">Proposta</text>
+    <text x="211" y="782" class="stg-sub">plano de tratamento · proposta comercial</text>
+
+    <path d="M300,808 V846" stroke="#175E6E" stroke-width="2.5" fill="none" marker-end="url(#mFlow)"/>
+
+    <!-- Etapa 7: Decisão (w290, x155) -->
+    <rect x="155" y="852" width="290" height="88" rx="11" fill="#175E6E"/>
+    <text x="179" y="907" class="stg-num" fill="#FFFFFF" opacity="0.4" style="fill:#fff;opacity:.4">7</text>
+    <text x="219" y="890" class="stg-title" style="fill:#fff">Decisão</text>
+    <text x="219" y="914" class="stg-sub" style="fill:#CFE3E7">fechou?</text>
+
+    <!-- ===================== VAZAMENTOS (funil → esteira) ===================== -->
+    <!-- 2 → Card A -->
+    <path d="M482.5,236 H612" stroke="#B25A0B" stroke-width="2" fill="none" marker-end="url(#mRetry)"/>
+    <text x="548" y="226" text-anchor="middle" class="edge-label">não respondeu</text>
+
+    <!-- 5 → Card B -->
+    <path d="M460,632 H612" stroke="#B25A0B" stroke-width="2" fill="none" marker-end="url(#mRetry)"/>
+    <text x="536" y="622" text-anchor="middle" class="edge-label">faltou</text>
+
+    <!-- 7 → Card C -->
+    <path d="M445,896 C560,896 560,958 612,958" stroke="#B25A0B" stroke-width="2" fill="none" marker-end="url(#mRetry)"/>
+    <text x="520" y="886" text-anchor="middle" class="edge-label">não fechou ✕</text>
+
+    <!-- ===================== REENTRADAS (esteira → funil, tracejadas) ===================== -->
+    <!-- A → 3 (respondeu) -->
+    <path d="M620,284 C540,304 520,352 479,366" stroke="#B25A0B" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#mRetry)"/>
+    <text x="560" y="330" text-anchor="middle" class="edge-label">respondeu</text>
+
+    <!-- B → 4 (reagendou) -->
+    <path d="M620,668 C540,664 516,540 471,508" stroke="#B25A0B" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#mRetry)"/>
+    <text x="560" y="600" text-anchor="middle" class="edge-label">reagendou</text>
+
+    <!-- C → 6 (retomou a conversa) -->
+    <path d="M620,1024 C516,1014 498,824 456,778" stroke="#B25A0B" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#mRetry)"/>
+    <text x="552" y="932" text-anchor="middle" class="edge-label">retomou a conversa</text>
+
+    <!-- ===================== CAMINHO VERDE: FECHOU ===================== -->
+    <path d="M300,940 V996" stroke="#1E7F4F" stroke-width="3" fill="none" marker-end="url(#mWon)"/>
+    <text x="316" y="974" class="edge-label won">fechou ✓</text>
+
+    <rect x="110" y="1002" width="380" height="84" rx="11" fill="#E4F2E9" stroke="#B9DCC6"/>
+    <text x="134" y="1036" class="won-title">Fechou</text>
+    <text x="134" y="1060" class="won-sub">contrato assinado · 1ª sessão / kick-off marcado</text>
+
+    <path d="M300,1086 V1116" stroke="#1E7F4F" stroke-width="2.5" fill="none" marker-end="url(#mWon)"/>
+
+    <rect x="110" y="1122" width="380" height="84" rx="11" fill="#E4F2E9" stroke="#B9DCC6"/>
+    <text x="134" y="1156" class="won-title">Onboarding e acompanhamento</text>
+    <text x="134" y="1180" class="won-sub">experiência impecável nos primeiros 30 dias</text>
+
+    <path d="M300,1206 V1236" stroke="#1E7F4F" stroke-width="2.5" fill="none" marker-end="url(#mWon)"/>
+
+    <rect x="110" y="1242" width="380" height="84" rx="11" fill="#E4F2E9" stroke="#B9DCC6"/>
+    <text x="134" y="1276" class="won-title">Fidelização</text>
+    <text x="134" y="1300" class="won-sub">recompra · upsell · avaliação 5 estrelas</text>
+
+    <path d="M300,1326 V1356" stroke="#1E7F4F" stroke-width="2.5" fill="none" marker-end="url(#mWon)"/>
+
+    <rect x="110" y="1362" width="380" height="84" rx="11" fill="#1E7F4F"/>
+    <text x="134" y="1396" class="won-title" style="fill:#fff">Indicação</text>
+    <text x="134" y="1420" class="won-sub" style="fill:#D5EDE0">cliente satisfeito gera novos leads</text>
+
+    <!-- Loop: indicação alimenta o topo -->
+    <path d="M110,1404 C28,1404 28,104 102,104" stroke="#1E7F4F" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-end="url(#mWon)"/>
+    <text x="42" y="770" text-anchor="middle" class="loop-label" transform="rotate(-90 42 770)">INDICAÇÕES ALIMENTAM O TOPO DO FUNIL</text>
+  </svg>
+  </div>
+
+  <div class="rules">
+    <div class="rule">
+      <b><span class="n">Regra 1</span> — Perda sem motivo não existe</b>
+      <p>Todo “não fechou” recebe motivo classificado + data de retomada registrada no CRM. Sem isso, o lead morre por esquecimento, não por decisão.</p>
+    </div>
+    <div class="rule">
+      <b><span class="n">Regra 2</span> — Resposta interrompe a cadência</b>
+      <p>Assim que o lead responde, reagenda ou retoma a conversa, a sequência automática para e ele reentra no funil na etapa certa (linhas tracejadas).</p>
+    </div>
+    <div class="rule">
+      <b><span class="n">Regra 3</span> — Energia só onde há chance</b>
+      <p>Lead sem perfil sai da esteira e é arquivado. Follow-up é para quem tem fit e ainda não comprou — “não fechou” significa “ainda não”.</p>
+    </div>
+  </div>
+
+  <footer>Jornada do lead / paciente · funil comercial com esteira de retomada — versão para impressão e treinamento de equipe.</footer>
+
+</div>
+</body>
+</html>
